@@ -38,7 +38,6 @@ public class PaqueteServicios implements ComponenteServicio {
         }
     }
 
-    // nuevo: para saber que servicios trae el paquete
     public List<ComponenteServicio> getHijos() {
         return hijos;
     }

@@ -8,7 +8,6 @@ import java.util.List;
 @Repository
 public class TransaccionRepository {
 
-    // aqui se guarda el historial de cobros
     List<Transaccion> lista = new ArrayList<>();
     int contador = 1;
 

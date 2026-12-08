@@ -10,7 +10,6 @@ import java.util.Map;
 @Repository
 public class CatalogoRepository {
 
-    // aqui estan todos los servicios, la clave es el id
     private Map<Integer, ComponenteServicio> servicios = new LinkedHashMap<>();
 
     public CatalogoRepository() {
@@ -23,7 +22,6 @@ public class CatalogoRepository {
         hogar.agregar(agua);
         hogar.agregar(internet);
 
-        // importe alto para probar el rechazo de la pasarela (mas de 10 000)
         ServicioSimple predial = new ServicioSimple("Impuesto predial anual", 10500.00);
 
         servicios.put(1, luz);

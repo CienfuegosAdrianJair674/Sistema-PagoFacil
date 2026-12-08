@@ -21,8 +21,6 @@ public class CatalogoController {
     @GetMapping("/servicios/{id}")
     public ResponseEntity<ServicioResponse> buscarServicio(@PathVariable int id) {
         ServicioResponse servicio = catalogoService.buscar(id);
-
-        // si no existe devuelvo 404 para que el que llama se entere
         if (servicio == null) {
             return ResponseEntity.notFound().build();
         }

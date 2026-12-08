@@ -18,7 +18,6 @@ public class PasarelaController {
     public ResponseEntity<Object> procesarCobro(@RequestBody CobroRequest request) {
         CobroResponse respuesta = pasarelaService.procesar(request);
 
-        // si es null los datos estaban mal
         if (respuesta == null) {
             return ResponseEntity.badRequest()
                     .body("Datos de cobro no validos: el medio debe ser TARJETA, BILLETERA o PASARELA y el monto mayor a 0");

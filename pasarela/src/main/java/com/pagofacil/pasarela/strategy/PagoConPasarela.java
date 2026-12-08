@@ -16,7 +16,6 @@ public class PagoConPasarela implements EstrategiaPago {
         ProcesadorPago procesador = new AdaptadorPasarela(new PasarelaExterna());
         String mensaje = procesador.procesar(monto, moneda);
 
-        // si el mensaje empieza con "Pago rechazado" no se aprobo
         boolean aprobado = !mensaje.startsWith("Pago rechazado");
         return new ResultadoPago(aprobado, mensaje);
     }
