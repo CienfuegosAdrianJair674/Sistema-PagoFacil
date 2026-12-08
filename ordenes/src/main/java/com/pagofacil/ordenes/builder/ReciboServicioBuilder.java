@@ -44,7 +44,6 @@ public class ReciboServicioBuilder implements ReciboBuilder {
 
     @Override
     public Recibo build() {
-        // se valida antes de crear el recibo
         if (cliente == null || servicios == null || medioPago == null || moneda == null || total <= 0) {
             throw new IllegalStateException("Faltan datos para generar el recibo");
         }
