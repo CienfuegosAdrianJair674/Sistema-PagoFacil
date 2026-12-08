@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>PagoFácil - Órdenes</title>
+    <link rel="stylesheet" th:href="@{/estilos.css}">
+</head>
+<body>
+<h1>PagoFácil Servicios</h1>
+
+<p class="error" th:if="${mensajeError}" th:text="${mensajeError}"></p>
+<p class="ok" th:if="${mensajeOk}" th:text="${mensajeOk}"></p>
+
+<div class="caja">
+    <h2>Nueva orden</h2>
+    <form th:action="@{/web/ordenes}" th:object="${nuevaOrden}" method="post">
+        Cliente: <input type="text" th:field="*{cliente}" required>
+        Medio de pago:
+        <select th:field="*{medioPago}">
+            <option value="TARJETA">Tarjeta</option>
+            <option value="BILLETERA">Billetera digital</option>
+            <option value="PASARELA">Pasarela externa</option>
+        </select>
+        <button type="submit">Crear orden</button>
+    </form>
+</div>
+
+<h2>Órdenes</h2>
+<table th:if="${!#lists.isEmpty(ordenes)}">
+    <tr>
+        <th>Id</th>
+        <th>Cliente</th>
+        <th>Estado</th>
+        <th>Total</th>
+        <th></th>
+    </tr>
+    <tr th:each="o : ${ordenes}">
+        <td th:text="${o.id}"></td>
+        <td th:text="${o.cliente}"></td>
+        <td th:text="${o.estado}"></td>
+        <td th:text="${'S/ ' + #numbers.formatDecimal(o.total, 1, 'COMMA', 2, 'POINT')}"></td>
+        <td><a th:href="@{/web/ordenes/{id}(id=${o.id})}">Abrir</a></td>
+    </tr>
+</table>
+<p th:if="${#lists.isEmpty(ordenes)}">Todavía no hay órdenes.</p>
+</body>
+</html>

@@ -1,0 +1,7 @@
+body { font-family: Arial, sans-serif; margin: 30px; }
+table { border-collapse: collapse; margin: 10px 0; }
+th, td { border: 1px solid #999; padding: 6px 12px; }
+form { display: inline-block; margin: 4px 8px 4px 0; }
+.caja { border: 1px solid #ccc; padding: 10px 16px; margin: 12px 0; }
+.error { color: #b00020; font-weight: bold; }
+.ok { color: #1b7f3b; font-weight: bold; }

@@ -80,6 +80,10 @@ public class OrdenService {
         return convertir(buscarOrden(id));
     }
 
+    public List<ServicioCatalogoResponse> verCatalogo() {
+        return catalogoClient.listarServicios();
+    }
+
     public List<OrdenResponse> listar() {
         List<OrdenResponse> lista = new ArrayList<>();
         for (OrdenPago orden : repositorio.buscarTodas()) {
