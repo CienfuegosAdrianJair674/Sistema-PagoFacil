@@ -41,13 +41,13 @@ public class CatalogoService {
 
         List<String> nombres = new ArrayList<>();
         if (componente instanceof PaqueteServicios) {
-            respuesta.setTipo("PAQUETE");
+            respuesta.setTipo("Paquete");
             PaqueteServicios paquete = (PaqueteServicios) componente;
             for (ComponenteServicio hijo : paquete.getHijos()) {
                 nombres.add(hijo.getNombre());
             }
         } else {
-            respuesta.setTipo("SIMPLE");
+            respuesta.setTipo("Simple");
         }
         respuesta.setIncluye(nombres);
 
