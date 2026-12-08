@@ -17,18 +17,15 @@ public class PasarelaService {
     TransaccionRepository repositorio;
 
     public CobroResponse procesar(CobroRequest request) {
-        // el monto tiene que ser mayor a 0
         if (request.getMonto() <= 0) {
             return null;
         }
 
-        // elijo la estrategia segun el medio de pago
         EstrategiaPago estrategia = elegirEstrategia(request.getMedioPago());
         if (estrategia == null) {
             return null;
         }
 
-        // si no mandan moneda uso soles
         String moneda = request.getMoneda();
         if (moneda == null || moneda.isEmpty()) {
             moneda = "S/";
@@ -37,7 +34,6 @@ public class PasarelaService {
         ContextoPago contexto = new ContextoPago(estrategia);
         ResultadoPago resultado = contexto.ejecutar(request.getMonto(), moneda);
 
-        // guardo el cobro en el historial
         Transaccion transaccion = new Transaccion();
         transaccion.setMedioPago(estrategia.getNombre());
         transaccion.setMonto(request.getMonto());
@@ -61,19 +57,18 @@ public class PasarelaService {
         if (medio == null) {
             return null;
         }
-        if (medio.equalsIgnoreCase("TARJETA")) {
+        if (medio.equalsIgnoreCase("Tarjeta")) {
             return new PagoConTarjeta();
         }
-        if (medio.equalsIgnoreCase("BILLETERA")) {
+        if (medio.equalsIgnoreCase("Billetera")) {
             return new PagoConBilletera();
         }
-        if (medio.equalsIgnoreCase("PASARELA")) {
+        if (medio.equalsIgnoreCase("Pasarela")) {
             return new PagoConPasarela();
         }
         return null;
     }
 
-    // pasa de Transaccion a CobroResponse
     private CobroResponse convertir(Transaccion t) {
         CobroResponse respuesta = new CobroResponse();
         respuesta.setId(t.getId());

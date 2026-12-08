@@ -32,7 +32,6 @@ public class CatalogoService {
         return convertir(id, componente);
     }
 
-    // pasa de ComponenteServicio a ServicioResponse
     private ServicioResponse convertir(int id, ComponenteServicio componente) {
         ServicioResponse respuesta = new ServicioResponse();
         respuesta.setId(id);
