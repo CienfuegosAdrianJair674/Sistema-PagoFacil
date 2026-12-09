@@ -50,6 +50,8 @@ public class OrdenPago extends SujetoBase {
     public String getMedioPago()             { return medioPago; }
     public Recibo getRecibo()                { return recibo; }
 
+    public void setRecibo(Recibo recibo)     { this.recibo = recibo; }
+
     public void setMedioPago(String medioPago) {
         this.medioPago = medioPago;
         notificarObservadores(Eventos.MEDIO_CAMBIADO, "Medio de pago: " + medioPago);

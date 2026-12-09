@@ -10,7 +10,7 @@ public class Recibo {
     private String medioPago;
     private String moneda;
 
-    Recibo(String numero, String cliente, String servicios, double montoBase,
+    public Recibo(String numero, String cliente, String servicios, double montoBase,
            double total, String medioPago, String moneda) {
         this.numero = numero;
         this.cliente = cliente;

@@ -1,5 +1,6 @@
 package com.pagofacil.ordenes.service;
 
+import com.pagofacil.ordenes.builder.ReciboServicioBuilder;
 import com.pagofacil.ordenes.client.CatalogoClient;
 import com.pagofacil.ordenes.composite.ComponenteServicio;
 import com.pagofacil.ordenes.composite.ServicioSimple;
@@ -24,7 +25,6 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -45,43 +45,32 @@ public class OrdenService {
     private final EstadisticasRecaudacion estadisticas = new EstadisticasRecaudacion();
     private final NotificadorCliente notificador = new NotificadorCliente(mensaje -> System.out.println(mensaje));
 
-    private final Map<Integer, RegistroActividad> bitacoras = new HashMap<>();
-    private final Map<Integer, DetectorOperacionInvalida> detectores = new HashMap<>();
+    private static class OrdenActiva {
+        OrdenPago orden;
+        RegistroActividad bitacora;
+        DetectorOperacionInvalida detector;
+    }
 
     public OrdenResponse crear(CrearOrdenRequest request) {
         if (request.getCliente() == null || request.getCliente().trim().isEmpty()) {
             throw new ErrorNegocio(400, "El nombre del cliente es obligatorio");
         }
 
-        Carrito carrito = new Carrito();
-        OrdenPago orden = new OrdenPago(carrito, procesadorCobro);
+        OrdenPago orden = new OrdenPago(new Carrito(), procesadorCobro);
         orden.setCliente(request.getCliente());
-        repositorio.guardar(orden);
-
-        RegistroActividad bitacora = new RegistroActividad(linea -> { });
-        DetectorOperacionInvalida detector = new DetectorOperacionInvalida();
-        carrito.agregarObservador(bitacora);
-        orden.agregarObservador(bitacora);
-        orden.agregarObservador(detector);
-        orden.agregarObservador(notificador);
-        orden.agregarObservador(estadisticas);
-        bitacoras.put(orden.getId(), bitacora);
-        detectores.put(orden.getId(), detector);
+        OrdenActiva activa = conectar(orden, new ArrayList<>());
 
         String medio = request.getMedioPago();
         if (medio != null && !medio.trim().isEmpty()) {
             orden.setMedioPago(validarMedio(medio));
         }
 
+        guardar(activa);
         return convertir(orden);
     }
 
     public OrdenResponse ver(int id) {
         return convertir(buscarOrden(id));
-    }
-
-    public List<ServicioCatalogoResponse> verCatalogo() {
-        return catalogoClient.listarServicios();
     }
 
     public List<OrdenResponse> listar() {
@@ -92,9 +81,13 @@ public class OrdenService {
         return lista;
     }
 
+    public List<ServicioCatalogoResponse> verCatalogo() {
+        return catalogoClient.listarServicios();
+    }
+
     public List<String> actividad(int id) {
         buscarOrden(id);
-        return bitacoras.get(id).getHistorial();
+        return repositorio.buscarActividad(id);
     }
 
     public Map<String, Object> verEstadisticas() {
@@ -107,33 +100,35 @@ public class OrdenService {
     }
 
     public OrdenResponse agregarServicio(int id, AgregarServicioRequest request) {
-        OrdenPago orden = buscarOrden(id);
-        exigirEditable(orden);
+        OrdenActiva activa = cargar(id);
+        exigirEditable(activa.orden);
 
         ServicioCatalogoResponse servicio = catalogoClient.buscarServicio(request.getServicioId());
         if (servicio == null) {
             throw new ErrorNegocio(404, "El servicio " + request.getServicioId() + " no existe en el catálogo");
         }
 
-        orden.getCarrito().agregar(new ServicioSimple(servicio.getNombre(), servicio.getMonto()));
-        return convertir(orden);
+        activa.orden.getCarrito().agregar(new ServicioSimple(servicio.getNombre(), servicio.getMonto()));
+        guardar(activa);
+        return convertir(activa.orden);
     }
 
     public OrdenResponse quitarServicio(int id, int posicion) {
-        OrdenPago orden = buscarOrden(id);
-        exigirEditable(orden);
+        OrdenActiva activa = cargar(id);
+        exigirEditable(activa.orden);
 
-        if (posicion < 0 || posicion >= orden.getCarrito().getItems().size()) {
+        if (posicion < 0 || posicion >= activa.orden.getCarrito().getItems().size()) {
             throw new ErrorNegocio(404, "No hay ningún servicio en la posición " + posicion);
         }
 
-        orden.getCarrito().quitar(posicion);
-        return convertir(orden);
+        activa.orden.getCarrito().quitar(posicion);
+        guardar(activa);
+        return convertir(activa.orden);
     }
 
     public OrdenResponse cambiarCondicion(int id, CondicionRequest request) {
-        OrdenPago orden = buscarOrden(id);
-        exigirEditable(orden);
+        OrdenActiva activa = cargar(id);
+        exigirEditable(activa.orden);
 
         CondicionPago condicion;
         try {
@@ -142,19 +137,22 @@ public class OrdenService {
             throw new ErrorNegocio(400, "Condición no válida: use NINGUNA, PUNTUAL o MORA");
         }
 
-        orden.getCarrito().setCondicion(condicion);
-        return convertir(orden);
+        activa.orden.getCarrito().setCondicion(condicion);
+        guardar(activa);
+        return convertir(activa.orden);
     }
 
     public OrdenResponse cambiarMedioPago(int id, MedioPagoRequest request) {
-        OrdenPago orden = buscarOrden(id);
+        OrdenActiva activa = cargar(id);
 
-        if (orden.getEstado().esFinal()) {
-            throw new ErrorNegocio(409, "La orden está " + orden.getEstado().getNombre() + " y ya no admite cambios");
+        if (activa.orden.getEstado().esFinal()) {
+            throw new ErrorNegocio(409, "La orden está " + activa.orden.getEstado().getNombre()
+                    + " y ya no admite cambios");
         }
 
-        orden.setMedioPago(validarMedio(request.getMedioPago()));
-        return convertir(orden);
+        activa.orden.setMedioPago(validarMedio(request.getMedioPago()));
+        guardar(activa);
+        return convertir(activa.orden);
     }
 
     public OrdenResponse confirmar(int id) {
@@ -174,16 +172,53 @@ public class OrdenService {
     }
 
     private OrdenResponse ejecutar(int id, Consumer<OrdenPago> accion) {
-        OrdenPago orden = buscarOrden(id);
-        DetectorOperacionInvalida detector = detectores.get(id);
+        OrdenActiva activa = cargar(id);
 
-        detector.limpiar();
-        accion.accept(orden);
+        activa.detector.limpiar();
+        accion.accept(activa.orden);
+        guardar(activa);
 
-        if (detector.hayError()) {
-            throw new ErrorNegocio(409, detector.getMensaje());
+        if (activa.detector.hayError()) {
+            throw new ErrorNegocio(409, activa.detector.getMensaje());
         }
-        return convertir(orden);
+        return convertir(activa.orden);
+    }
+
+    public void restaurarDatos() {
+        int ultimoRecibo = 0;
+        int aprobados = 0;
+        int rechazados = 0;
+        int anuladas = 0;
+        double recaudado = 0;
+
+        for (OrdenPago orden : repositorio.buscarTodas()) {
+            if (orden.getRecibo() != null) {
+                ultimoRecibo = Math.max(ultimoRecibo, numeroDeRecibo(orden.getRecibo().getNumero()));
+                if (orden.getEstado().getNombre().equals("Pagada")) {
+                    recaudado += orden.getRecibo().getTotal();
+                }
+            }
+            for (String linea : repositorio.buscarActividad(orden.getId())) {
+                if (linea.contains("] PAGO_APROBADO - ")) {
+                    aprobados++;
+                } else if (linea.contains("] PAGO_RECHAZADO - ")) {
+                    rechazados++;
+                } else if (linea.contains("] ORDEN_ANULADA - ")) {
+                    anuladas++;
+                }
+            }
+        }
+
+        ReciboServicioBuilder.fijarContador(ultimoRecibo);
+        estadisticas.restaurar(aprobados, rechazados, anuladas, recaudado);
+    }
+
+    private int numeroDeRecibo(String numero) {
+        try {
+            return Integer.parseInt(numero.substring(2));
+        } catch (RuntimeException e) {
+            return 0;
+        }
     }
 
     private OrdenPago buscarOrden(int id) {
@@ -192,6 +227,30 @@ public class OrdenService {
             throw new ErrorNegocio(404, "No existe la orden " + id);
         }
         return orden;
+    }
+
+    private OrdenActiva cargar(int id) {
+        OrdenPago orden = buscarOrden(id);
+        return conectar(orden, repositorio.buscarActividad(id));
+    }
+
+    private OrdenActiva conectar(OrdenPago orden, List<String> actividadPrevia) {
+        OrdenActiva activa = new OrdenActiva();
+        activa.orden = orden;
+        activa.bitacora = new RegistroActividad(linea -> { });
+        activa.bitacora.getHistorial().addAll(actividadPrevia);
+        activa.detector = new DetectorOperacionInvalida();
+
+        orden.getCarrito().agregarObservador(activa.bitacora);
+        orden.agregarObservador(activa.bitacora);
+        orden.agregarObservador(activa.detector);
+        orden.agregarObservador(notificador);
+        orden.agregarObservador(estadisticas);
+        return activa;
+    }
+
+    private void guardar(OrdenActiva activa) {
+        repositorio.guardar(activa.orden, activa.bitacora.getHistorial());
     }
 
     private void exigirEditable(OrdenPago orden) {

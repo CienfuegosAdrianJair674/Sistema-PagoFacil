@@ -5,6 +5,7 @@ import com.pagofacil.ordenes.dto.CobroPasarelaResponse;
 import com.pagofacil.ordenes.model.ProcesadorCobro;
 import com.pagofacil.ordenes.model.ResultadoCobro;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.client.loadbalancer.LoadBalanced;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
@@ -16,8 +17,9 @@ public class PasarelaClient implements ProcesadorCobro {
 
     private final RestClient restClient;
 
-    public PasarelaClient(@Value("${servicios.pasarela.url}") String url) {
-        this.restClient = FabricaRestClient.crear(url);
+    public PasarelaClient(@LoadBalanced RestClient.Builder builder,
+                          @Value("${servicios.pasarela.url}") String url) {
+        this.restClient = FabricaRestClient.crear(builder, url);
     }
 
     @Override
@@ -37,7 +39,7 @@ public class PasarelaClient implements ProcesadorCobro {
             return new ResultadoCobro(respuesta.isAprobado(), respuesta.getMensaje());
         } catch (HttpClientErrorException e) {
             return new ResultadoCobro(false, "La pasarela no acepto los datos del cobro");
-        } catch (RestClientException e) {
+        } catch (RestClientException | IllegalStateException e) {
             throw new ServicioNoDisponibleException("pasarela");
         }
     }
