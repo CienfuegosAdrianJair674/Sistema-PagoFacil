@@ -11,6 +11,10 @@ public class ReciboServicioBuilder implements ReciboBuilder {
     private String medioPago;
     private String moneda;
 
+    public static void fijarContador(int valor) {
+        contador = valor;
+    }
+
     @Override
     public ReciboBuilder cliente(String cliente) {
         this.cliente = cliente;
