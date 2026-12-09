@@ -31,6 +31,13 @@ public class EstadisticasRecaudacion implements Observador {
         }
     }
 
+    public void restaurar(int aprobados, int rechazados, int anuladas, double recaudado) {
+        this.aprobados = aprobados;
+        this.rechazados = rechazados;
+        this.anuladas = anuladas;
+        this.recaudado = recaudado;
+    }
+
     public int getAprobados() { return aprobados; }
     public int getRechazados() { return rechazados; }
     public int getAnuladas() { return anuladas; }
