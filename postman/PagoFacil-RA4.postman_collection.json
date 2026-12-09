@@ -1,0 +1,1122 @@
+{
+  "info": {
+    "name": "PagoFacil RA4 - catalogo, pasarela y ordenes",
+    "description": "Pruebas de integracion de los tres microservicios. Ejecutar con Collection Runner, con los tres servicios corriendo.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "catalogo_url",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "pasarela_url",
+      "value": "http://localhost:8082"
+    },
+    {
+      "key": "ordenes_url",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "orden_id",
+      "value": "1"
+    },
+    {
+      "key": "orden_id2",
+      "value": "2"
+    },
+    {
+      "key": "orden_id3",
+      "value": "3"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Catalogo (8081)",
+      "item": [
+        {
+          "name": "Listar servicios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Hay 5 servicios\", function () { pm.expect(pm.response.json().length).to.eql(5); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{catalogo_url}}/servicios",
+              "host": [
+                "{{catalogo_url}}"
+              ],
+              "path": [
+                "servicios"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Buscar Paquete Hogar (id 4)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Es un PAQUETE de 225.4\", function () { var s = pm.response.json(); pm.expect(s.tipo).to.eql('PAQUETE'); pm.expect(s.monto).to.eql(225.4); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{catalogo_url}}/servicios/4",
+              "host": [
+                "{{catalogo_url}}"
+              ],
+              "path": [
+                "servicios",
+                "4"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Servicio inexistente (id 99)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{catalogo_url}}/servicios/99",
+              "host": [
+                "{{catalogo_url}}"
+              ],
+              "path": [
+                "servicios",
+                "99"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Pasarela (8082)",
+      "item": [
+        {
+          "name": "Cobro con tarjeta (aprobado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Cobro aprobado\", function () { pm.expect(pm.response.json().aprobado).to.eql(true); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{pasarela_url}}/cobros",
+              "host": [
+                "{{pasarela_url}}"
+              ],
+              "path": [
+                "cobros"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"medioPago\": \"TARJETA\",\n  \"monto\": 100,\n  \"moneda\": \"S/\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Pasarela externa rechaza mas de 10 000",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Cobro rechazado\", function () { pm.expect(pm.response.json().aprobado).to.eql(false); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{pasarela_url}}/cobros",
+              "host": [
+                "{{pasarela_url}}"
+              ],
+              "path": [
+                "cobros"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"medioPago\": \"PASARELA\",\n  \"monto\": 10500\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Medio de pago invalido (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{pasarela_url}}/cobros",
+              "host": [
+                "{{pasarela_url}}"
+              ],
+              "path": [
+                "cobros"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"medioPago\": \"CHEQUE\",\n  \"monto\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Historial de cobros",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{pasarela_url}}/cobros",
+              "host": [
+                "{{pasarela_url}}"
+              ],
+              "path": [
+                "cobros"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Ordenes - flujo de pago normal (8080)",
+      "item": [
+        {
+          "name": "1. Crear orden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Guarda el id de la orden\", function () { pm.collectionVariables.set('orden_id', pm.response.json().id); });",
+                  "pm.test(\"Estado: Borrador\", function () { pm.expect(pm.response.json().estado).to.eql('Borrador'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{ordenes_url}}/ordenes",
+              "host": [
+                "{{ordenes_url}}"
+              ],
+              "path": [
+                "ordenes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cliente\": \"Adrian\",\n  \"medioPago\": \"TARJETA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "2. Agregar Luz",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Hay 1 servicio\", function () { pm.expect(pm.response.json().servicios.length).to.eql(1); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{ordenes_url}}/ordenes/{{orden_id}}/servicios",
+              "host": [
+                "{{ordenes_url}}"
+              ],
+              "path": [
+                "ordenes",
+                "{{orden_id}}",
+                "servicios"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"servicioId\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "3. Agregar Agua",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Monto base 125.5\", function () { pm.expect(pm.response.json().montoBase).to.eql(125.5); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{ordenes_url}}/ordenes/{{orden_id}}/servicios",
+              "host": [
+                "{{ordenes_url}}"
+              ],
+              "path": [
+                "ordenes",
+                "{{orden_id}}",
+                "servicios"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"servicioId\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "4. Condicion PUNTUAL (descuento)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Total 119.23\", function () { pm.expect(pm.response.json().total).to.eql(119.23); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{ordenes_url}}/ordenes/{{orden_id}}/condicion",
+              "host": [
+                "{{ordenes_url}}"
+              ],
+              "path": [
+                "ordenes",
+                "{{orden_id}}",
+                "condicion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"condicion\": \"PUNTUAL\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "5. Confirmar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Estado: Confirmada\", function () { pm.expect(pm.response.json().estado).to.eql('Confirmada'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{ordenes_url}}/ordenes/{{orden_id}}/confirmar",
+              "host": [
+                "{{ordenes_url}}"
+              ],
+              "path": [
+                "ordenes",
+                "{{orden_id}}",
+                "confirmar"
+              ]
+            }
+          }
+        },
+        {
+          "name": "6. Pagar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Estado: Pagada\", function () { pm.expect(pm.response.json().estado).to.eql('Pagada'); });",
+                  "pm.test(\"Tiene recibo\", function () { pm.expect(pm.response.json().recibo).to.not.be.null; });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{ordenes_url}}/ordenes/{{orden_id}}/pagar",
+              "host": [
+                "{{ordenes_url}}"
+              ],
+              "path": [
+                "ordenes",
+                "{{orden_id}}",
+                "pagar"
+              ]
+            }
+          }
+        },
+        {
+          "name": "7. Pagar otra vez (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{ordenes_url}}/ordenes/{{orden_id}}/pagar",
+              "host": [
+                "{{ordenes_url}}"
+              ],
+              "path": [
+                "ordenes",
+                "{{orden_id}}",
+                "pagar"
+              ]
+            }
+          }
+        },
+        {
+          "name": "8. Ver actividad (Observer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Hay eventos\", function () { pm.expect(pm.response.json().length).to.be.above(0); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{ordenes_url}}/ordenes/{{orden_id}}/actividad",
+              "host": [
+                "{{ordenes_url}}"
+              ],
+              "path": [
+                "ordenes",
+                "{{orden_id}}",
+                "actividad"
+              ]
+            }
+          }
+        },
+        {
+          "name": "9. Cobro registrado en la pasarela",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{pasarela_url}}/cobros",
+              "host": [
+                "{{pasarela_url}}"
+              ],
+              "path": [
+                "cobros"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Ordenes - rechazo y reintento (8080)",
+      "item": [
+        {
+          "name": "1. Crear orden con PASARELA",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Guarda el id de la orden\", function () { pm.collectionVariables.set('orden_id2', pm.response.json().id); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{ordenes_url}}/ordenes",
+              "host": [
+                "{{ordenes_url}}"
+              ],
+              "path": [
+                "ordenes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cliente\": \"Maria\",\n  \"medioPago\": \"PASARELA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "2. Agregar Impuesto predial",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Total 10500\", function () { pm.expect(pm.response.json().total).to.eql(10500); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{ordenes_url}}/ordenes/{{orden_id2}}/servicios",
+              "host": [
+                "{{ordenes_url}}"
+              ],
+              "path": [
+                "ordenes",
+                "{{orden_id2}}",
+                "servicios"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"servicioId\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "3. Confirmar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Estado: Confirmada\", function () { pm.expect(pm.response.json().estado).to.eql('Confirmada'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{ordenes_url}}/ordenes/{{orden_id2}}/confirmar",
+              "host": [
+                "{{ordenes_url}}"
+              ],
+              "path": [
+                "ordenes",
+                "{{orden_id2}}",
+                "confirmar"
+              ]
+            }
+          }
+        },
+        {
+          "name": "4. Pagar (la pasarela rechaza)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Estado: Rechazada\", function () { pm.expect(pm.response.json().estado).to.eql('Rechazada'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{ordenes_url}}/ordenes/{{orden_id2}}/pagar",
+              "host": [
+                "{{ordenes_url}}"
+              ],
+              "path": [
+                "ordenes",
+                "{{orden_id2}}",
+                "pagar"
+              ]
+            }
+          }
+        },
+        {
+          "name": "5. Cambiar medio a BILLETERA",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{ordenes_url}}/ordenes/{{orden_id2}}/medio-pago",
+              "host": [
+                "{{ordenes_url}}"
+              ],
+              "path": [
+                "ordenes",
+                "{{orden_id2}}",
+                "medio-pago"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"medioPago\": \"BILLETERA\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "6. Reintentar el pago",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Estado: Pagada\", function () { pm.expect(pm.response.json().estado).to.eql('Pagada'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{ordenes_url}}/ordenes/{{orden_id2}}/pagar",
+              "host": [
+                "{{ordenes_url}}"
+              ],
+              "path": [
+                "ordenes",
+                "{{orden_id2}}",
+                "pagar"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Ordenes - errores y consultas (8080)",
+      "item": [
+        {
+          "name": "1. Crear orden de prueba",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Guarda el id de la orden\", function () { pm.collectionVariables.set('orden_id3', pm.response.json().id); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{ordenes_url}}/ordenes",
+              "host": [
+                "{{ordenes_url}}"
+              ],
+              "path": [
+                "ordenes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cliente\": \"Luis\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "2. Cliente vacio (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{ordenes_url}}/ordenes",
+              "host": [
+                "{{ordenes_url}}"
+              ],
+              "path": [
+                "ordenes"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cliente\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "3. Servicio inexistente en el catalogo (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{ordenes_url}}/ordenes/{{orden_id3}}/servicios",
+              "host": [
+                "{{ordenes_url}}"
+              ],
+              "path": [
+                "ordenes",
+                "{{orden_id3}}",
+                "servicios"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"servicioId\": 99\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "4. Pagar un borrador (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{ordenes_url}}/ordenes/{{orden_id3}}/pagar",
+              "host": [
+                "{{ordenes_url}}"
+              ],
+              "path": [
+                "ordenes",
+                "{{orden_id3}}",
+                "pagar"
+              ]
+            }
+          }
+        },
+        {
+          "name": "5. Condicion invalida (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{ordenes_url}}/ordenes/{{orden_id3}}/condicion",
+              "host": [
+                "{{ordenes_url}}"
+              ],
+              "path": [
+                "ordenes",
+                "{{orden_id3}}",
+                "condicion"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"condicion\": \"XYZ\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "6. Orden inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{ordenes_url}}/ordenes/9999",
+              "host": [
+                "{{ordenes_url}}"
+              ],
+              "path": [
+                "ordenes",
+                "9999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "7. Anular la orden",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Estado: Anulada\", function () { pm.expect(pm.response.json().estado).to.eql('Anulada'); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{ordenes_url}}/ordenes/{{orden_id3}}/anular",
+              "host": [
+                "{{ordenes_url}}"
+              ],
+              "path": [
+                "ordenes",
+                "{{orden_id3}}",
+                "anular"
+              ]
+            }
+          }
+        },
+        {
+          "name": "8. Estadisticas (Observer)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status code es 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{ordenes_url}}/ordenes/estadisticas",
+              "host": [
+                "{{ordenes_url}}"
+              ],
+              "path": [
+                "ordenes",
+                "estadisticas"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

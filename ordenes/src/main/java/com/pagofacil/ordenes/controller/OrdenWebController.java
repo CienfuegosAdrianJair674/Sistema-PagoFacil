@@ -14,10 +14,12 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import io.swagger.v3.oas.annotations.Hidden;
 
 import java.util.ArrayList;
 import java.util.function.Supplier;
 
+@Hidden
 @Controller
 public class OrdenWebController {
 
