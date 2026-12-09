@@ -2,6 +2,7 @@ package com.pagofacil.ordenes.client;
 
 import com.pagofacil.ordenes.dto.ServicioCatalogoResponse;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.client.loadbalancer.LoadBalanced;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.HttpClientErrorException;
@@ -15,8 +16,9 @@ public class CatalogoClient {
 
     private final RestClient restClient;
 
-    public CatalogoClient(@Value("${servicios.catalogo.url}") String url) {
-        this.restClient = FabricaRestClient.crear(url);
+    public CatalogoClient(@LoadBalanced RestClient.Builder builder,
+                          @Value("${servicios.catalogo.url}") String url) {
+        this.restClient = FabricaRestClient.crear(builder, url);
     }
 
     public ServicioCatalogoResponse buscarServicio(int id) {
@@ -27,7 +29,7 @@ public class CatalogoClient {
                     .body(ServicioCatalogoResponse.class);
         } catch (HttpClientErrorException.NotFound e) {
             return null;
-        } catch (RestClientException e) {
+        } catch (RestClientException | IllegalStateException e) {
             throw new ServicioNoDisponibleException("catalogo");
         }
     }
@@ -38,7 +40,7 @@ public class CatalogoClient {
                     .uri("/servicios")
                     .retrieve()
                     .body(new ParameterizedTypeReference<List<ServicioCatalogoResponse>>() { });
-        } catch (RestClientException e) {
+        } catch (RestClientException | IllegalStateException e) {
             throw new ServicioNoDisponibleException("catalogo");
         }
     }

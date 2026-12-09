@@ -8,7 +8,7 @@ import java.time.Duration;
 
 public class FabricaRestClient {
 
-    public static RestClient crear(String urlBase) {
+    public static RestClient crear(RestClient.Builder builder, String urlBase) {
         HttpClient httpClient = HttpClient.newBuilder()
                 .connectTimeout(Duration.ofSeconds(2))
                 .build();
@@ -16,7 +16,7 @@ public class FabricaRestClient {
         JdkClientHttpRequestFactory fabrica = new JdkClientHttpRequestFactory(httpClient);
         fabrica.setReadTimeout(Duration.ofSeconds(3));
 
-        return RestClient.builder()
+        return builder.clone()
                 .baseUrl(urlBase)
                 .requestFactory(fabrica)
                 .build();
