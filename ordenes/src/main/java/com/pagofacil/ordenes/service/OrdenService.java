@@ -279,10 +279,13 @@ public class OrdenService {
         respuesta.setCondicion(orden.getCarrito().getCondicion().name());
 
         List<String> nombres = new ArrayList<>();
+        List<Double> montos = new ArrayList<>();
         for (ComponenteServicio s : orden.getCarrito().getItems()) {
             nombres.add(s.getNombre());
+            montos.add(redondear(s.calcularMonto()));
         }
         respuesta.setServicios(nombres);
+        respuesta.setMontos(montos);
 
         respuesta.setMontoBase(redondear(orden.getCarrito().montoBase()));
         respuesta.setTotal(redondear(orden.getCarrito().total()));
