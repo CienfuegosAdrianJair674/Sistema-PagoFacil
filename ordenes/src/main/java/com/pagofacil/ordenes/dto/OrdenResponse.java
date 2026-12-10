@@ -13,6 +13,7 @@ public class OrdenResponse {
     private double montoBase;
     private double total;
     private String recibo;
+    private List<Double> montos;
 
     public int getId() { return id; }
     public void setId(int id) { this.id = id; }
@@ -32,4 +33,6 @@ public class OrdenResponse {
     public void setTotal(double total) { this.total = total; }
     public String getRecibo() { return recibo; }
     public void setRecibo(String recibo) { this.recibo = recibo; }
+    public List<Double> getMontos() { return montos; }
+    public void setMontos(List<Double> montos) { this.montos = montos; }
 }

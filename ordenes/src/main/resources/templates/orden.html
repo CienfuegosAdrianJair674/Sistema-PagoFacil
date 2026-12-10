@@ -1,93 +1,179 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>PagoFácil - Orden</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="'Orden ' + ${orden.id} + ' - PagoFácil'">PagoFácil - Orden</title>
     <link rel="stylesheet" th:href="@{/estilos.css}">
 </head>
 <body>
-<p><a th:href="@{/web/ordenes}">&larr; Volver a las órdenes</a></p>
-<h1>Orden <span th:text="${orden.id}"></span> - <span th:text="${orden.cliente}"></span></h1>
+<header class="banda">
+    <div class="banda-fila">
+        <a class="marca" th:href="@{/web/ordenes}">PagoFácil</a>
+        <a class="volver" th:href="@{/web/ordenes}">Volver a las órdenes</a>
+    </div>
+    <div class="banda-titulo">
+        <h1>Orden <span th:text="${orden.id}">1</span> de <span th:text="${orden.cliente}">Adrian</span></h1>
+    </div>
+</header>
 
-<p class="error" th:if="${mensajeError}" th:text="${mensajeError}"></p>
-<p class="ok" th:if="${mensajeOk}" th:text="${mensajeOk}"></p>
+<main class="pagina">
+    <p class="aviso error" role="alert" th:if="${mensajeError}" th:text="${mensajeError}"></p>
+    <p class="aviso ok" role="status" th:if="${mensajeOk}" th:text="${mensajeOk}"></p>
 
-<div class="caja">
-    <p>Estado: <b th:text="${orden.estado}"></b></p>
-    <p>Medio de pago: <span th:text="${orden.medioPago}"></span></p>
-    <p>Condición: <span th:text="${orden.condicion}"></span></p>
-    <p th:if="${orden.recibo != null}">Recibo: <b th:text="${orden.recibo}"></b></p>
-</div>
+    <div class="cuerpo">
 
-<h2>Servicios de la orden</h2>
-<table th:if="${!#lists.isEmpty(orden.servicios)}">
-    <tr th:each="s, fila : ${orden.servicios}">
-        <td th:text="${s}"></td>
-        <td th:if="${orden.estado == 'Borrador'}">
-            <form th:action="@{/web/ordenes/{id}/servicios/{pos}/quitar(id=${orden.id},pos=${fila.index})}" method="post">
-                <button type="submit">Quitar</button>
-            </form>
-        </td>
-    </tr>
-</table>
-<p th:if="${#lists.isEmpty(orden.servicios)}">Todavía no agregó servicios.</p>
+        <!-- columna izquierda: armar la orden -->
+        <div class="hoja">
 
-<p>Monto base: <b th:text="${'S/ ' + #numbers.formatDecimal(orden.montoBase, 1, 'COMMA', 2, 'POINT')}"></b></p>
-<p>Total a pagar: <b th:text="${'S/ ' + #numbers.formatDecimal(orden.total, 1, 'COMMA', 2, 'POINT')}"></b></p>
+            <section class="seccion">
+                <ol class="pasos" th:unless="${orden.estado == 'Anulada'}">
+                    <li th:classappend="${orden.estado == 'Borrador'} ? 'actual' : 'hecho'">Borrador</li>
+                    <li th:classappend="${orden.estado == 'Confirmada'} ? 'actual' : (${orden.estado == 'Pagada' or orden.estado == 'Rechazada'} ? 'hecho' : '')">Confirmada</li>
+                    <li th:classappend="${orden.estado == 'Pagada'} ? 'exito' : (${orden.estado == 'Rechazada'} ? 'fallo' : '')"
+                        th:text="${orden.estado == 'Rechazada'} ? 'Rechazada' : 'Pagada'">Pagada</li>
+                </ol>
+                <p class="indicacion" th:if="${orden.estado == 'Borrador'}">Estás armando la orden. Cuando esté lista, confírmala.</p>
+                <p class="indicacion" th:if="${orden.estado == 'Confirmada'}">La orden está lista. Elige el medio de pago y págala.</p>
+                <p class="indicacion" th:if="${orden.estado == 'Rechazada'}">El cobro fue rechazado. Cambia el medio de pago e inténtalo de nuevo.</p>
+                <p class="indicacion" th:if="${orden.estado == 'Pagada'}">Pago registrado. Guarda el número de recibo.</p>
+                <p class="indicacion" th:if="${orden.estado == 'Anulada'}">Esta orden fue anulada y ya no se puede modificar.</p>
+            </section>
 
-<div class="caja" th:if="${orden.estado == 'Borrador'}">
-    <h2>Editar la orden</h2>
+            <section class="seccion" th:if="${orden.estado == 'Borrador'}">
+                <h2>Elige los servicios</h2>
+                <div class="mosaico">
+                    <form th:each="c : ${catalogo}" th:action="@{/web/ordenes/{id}/servicios(id=${orden.id})}" method="post">
+                        <input type="hidden" name="servicioId" th:value="${c.id}">
+                        <button type="submit" class="servicio" th:classappend="${c.tipo == 'PAQUETE'} ? 'paquete'">
+                            <span class="servicio-nombre" th:text="${c.nombre}">Luz</span>
+                            <span class="servicio-detalle" th:if="${c.tipo == 'PAQUETE'}"
+                                  th:text="'Incluye ' + ${#strings.listJoin(c.incluye, ', ')}">Incluye Luz, Agua</span>
+                            <span class="servicio-monto"
+                                  th:text="'S/ ' + ${#numbers.formatDecimal(c.monto, 1, 'COMMA', 2, 'POINT')}">S/ 85.50</span>
+                        </button>
+                    </form>
+                </div>
+                <p class="aviso error" th:if="${avisoCatalogo}" th:text="${avisoCatalogo}"></p>
+            </section>
 
-    <form th:action="@{/web/ordenes/{id}/servicios(id=${orden.id})}" method="post">
-        <select name="servicioId">
-            <option th:each="c : ${catalogo}" th:value="${c.id}"
-                    th:text="${c.nombre + ' - S/ ' + #numbers.formatDecimal(c.monto, 1, 'COMMA', 2, 'POINT')}"></option>
-        </select>
-        <button type="submit">Agregar servicio</button>
-    </form>
-    <p class="error" th:if="${avisoCatalogo}" th:text="${avisoCatalogo}"></p>
-    <br>
+            <section class="seccion" th:if="${orden.estado == 'Borrador'}">
+                <h2>Condición de pago</h2>
+                <div class="segmentos">
+                    <form th:action="@{/web/ordenes/{id}/condicion(id=${orden.id})}" method="post">
+                        <input type="hidden" name="condicion" value="NINGUNA">
+                        <button type="submit" class="opcion" th:classappend="${orden.condicion == 'NINGUNA'} ? 'elegida'"
+                                th:attr="aria-pressed=${orden.condicion == 'NINGUNA'}">Sin ajuste</button>
+                    </form>
+                    <form th:action="@{/web/ordenes/{id}/condicion(id=${orden.id})}" method="post">
+                        <input type="hidden" name="condicion" value="PUNTUAL">
+                        <button type="submit" class="opcion" th:classappend="${orden.condicion == 'PUNTUAL'} ? 'elegida'"
+                                th:attr="aria-pressed=${orden.condicion == 'PUNTUAL'}">Pago puntual (descuento)</button>
+                    </form>
+                    <form th:action="@{/web/ordenes/{id}/condicion(id=${orden.id})}" method="post">
+                        <input type="hidden" name="condicion" value="MORA">
+                        <button type="submit" class="opcion" th:classappend="${orden.condicion == 'MORA'} ? 'elegida'"
+                                th:attr="aria-pressed=${orden.condicion == 'MORA'}">Pago con mora (recargo)</button>
+                    </form>
+                </div>
+            </section>
 
-    <form th:action="@{/web/ordenes/{id}/condicion(id=${orden.id})}" method="post">
-        <select name="condicion">
-            <option value="NINGUNA" th:selected="${orden.condicion == 'NINGUNA'}">Sin ajuste</option>
-            <option value="PUNTUAL" th:selected="${orden.condicion == 'PUNTUAL'}">Pago puntual (descuento)</option>
-            <option value="MORA" th:selected="${orden.condicion == 'MORA'}">Pago con mora (recargo)</option>
-        </select>
-        <button type="submit">Cambiar condición</button>
-    </form>
-</div>
+            <section class="seccion" th:if="${orden.estado != 'Pagada' and orden.estado != 'Anulada'}">
+                <h2>Medio de pago</h2>
+                <div class="segmentos">
+                    <form th:action="@{/web/ordenes/{id}/medio-pago(id=${orden.id})}" method="post">
+                        <input type="hidden" name="medioPago" value="TARJETA">
+                        <button type="submit" class="opcion" th:classappend="${orden.medioPago == 'TARJETA'} ? 'elegida'"
+                                th:attr="aria-pressed=${orden.medioPago == 'TARJETA'}">Tarjeta</button>
+                    </form>
+                    <form th:action="@{/web/ordenes/{id}/medio-pago(id=${orden.id})}" method="post">
+                        <input type="hidden" name="medioPago" value="BILLETERA">
+                        <button type="submit" class="opcion" th:classappend="${orden.medioPago == 'BILLETERA'} ? 'elegida'"
+                                th:attr="aria-pressed=${orden.medioPago == 'BILLETERA'}">Billetera digital</button>
+                    </form>
+                    <form th:action="@{/web/ordenes/{id}/medio-pago(id=${orden.id})}" method="post">
+                        <input type="hidden" name="medioPago" value="PASARELA">
+                        <button type="submit" class="opcion" th:classappend="${orden.medioPago == 'PASARELA'} ? 'elegida'"
+                                th:attr="aria-pressed=${orden.medioPago == 'PASARELA'}">Pasarela externa</button>
+                    </form>
+                </div>
+            </section>
 
-<div class="caja" th:if="${orden.estado != 'Pagada' and orden.estado != 'Anulada'}">
-    <h2>Medio de pago y acciones</h2>
+            <section class="seccion">
+                <h2>Historial de la orden</h2>
+                <ol class="historial">
+                    <li th:each="linea : ${actividad}"
+                        th:classappend="${#strings.contains(linea, 'OPERACION_INVALIDA') or #strings.contains(linea, 'PAGO_RECHAZADO')} ? 'alerta' : (${#strings.contains(linea, 'PAGO_APROBADO')} ? 'exito' : '')">
+                        <time th:text="${#strings.substringBefore(#strings.substringAfter(linea, '['), ']')}">10:15:03</time>
+                        <span th:text="${#strings.substringAfter(linea, ' - ')}">Servicio agregado: Luz</span>
+                    </li>
+                </ol>
+            </section>
+        </div>
 
-    <form th:action="@{/web/ordenes/{id}/medio-pago(id=${orden.id})}" method="post">
-        <select name="medioPago">
-            <option value="TARJETA" th:selected="${orden.medioPago == 'TARJETA'}">Tarjeta</option>
-            <option value="BILLETERA" th:selected="${orden.medioPago == 'BILLETERA'}">Billetera digital</option>
-            <option value="PASARELA" th:selected="${orden.medioPago == 'PASARELA'}">Pasarela externa</option>
-        </select>
-        <button type="submit">Cambiar medio de pago</button>
-    </form>
-    <br>
+        <!-- columna derecha: el recibo -->
+        <aside class="recibo-columna">
+            <div class="recibo-sombra">
+                <article class="recibo" th:classappend="'estado-' + ${orden.estado}">
+                    <h2 class="recibo-marca">PagoFácil</h2>
+                    <p class="recibo-dato">Cliente: <b th:text="${orden.cliente}">Adrian</b></p>
+                    <p class="recibo-dato">Medio: <b th:text="${orden.medioPago}">TARJETA</b></p>
+                    <p class="recibo-dato" th:if="${orden.recibo != null}">Recibo: <b th:text="${orden.recibo}">R-001</b></p>
 
-    <form th:if="${orden.estado == 'Borrador'}" th:action="@{/web/ordenes/{id}/confirmar(id=${orden.id})}" method="post">
-        <button type="submit">Confirmar orden</button>
-    </form>
-    <form th:if="${orden.estado == 'Confirmada' or orden.estado == 'Rechazada'}" th:action="@{/web/ordenes/{id}/pagar(id=${orden.id})}" method="post">
-        <button type="submit">Pagar</button>
-    </form>
-    <form th:if="${orden.estado == 'Confirmada' or orden.estado == 'Rechazada'}" th:action="@{/web/ordenes/{id}/editar(id=${orden.id})}" method="post">
-        <button type="submit">Volver a editar</button>
-    </form>
-    <form th:action="@{/web/ordenes/{id}/anular(id=${orden.id})}" method="post">
-        <button type="submit">Anular orden</button>
-    </form>
-</div>
+                    <ul class="lineas" th:if="${!#lists.isEmpty(orden.servicios)}">
+                        <li class="linea" th:each="s, fila : ${orden.servicios}">
+                            <span th:text="${s}">Luz</span>
+                            <span class="guias" aria-hidden="true"></span>
+                            <span class="importe"
+                                  th:text="${#numbers.formatDecimal(orden.montos[fila.index], 1, 'COMMA', 2, 'POINT')}">85.50</span>
+                            <form th:if="${orden.estado == 'Borrador'}"
+                                  th:action="@{/web/ordenes/{id}/servicios/{pos}/quitar(id=${orden.id},pos=${fila.index})}" method="post">
+                                <button type="submit" class="quitar" title="Quitar este servicio"
+                                        th:attr="aria-label='Quitar ' + ${s}">&times;</button>
+                            </form>
+                        </li>
+                        <li class="linea" th:if="${orden.condicion == 'PUNTUAL'}">
+                            <span>Descuento por pago puntual</span>
+                            <span class="guias" aria-hidden="true"></span>
+                            <span class="importe"
+                                  th:text="'-' + ${#numbers.formatDecimal(orden.montoBase - orden.total, 1, 'COMMA', 2, 'POINT')}">-6.27</span>
+                        </li>
+                        <li class="linea" th:if="${orden.condicion == 'MORA'}">
+                            <span>Recargo por mora</span>
+                            <span class="guias" aria-hidden="true"></span>
+                            <span class="importe"
+                                  th:text="'+' + ${#numbers.formatDecimal(orden.total - orden.montoBase, 1, 'COMMA', 2, 'POINT')}">+2.51</span>
+                        </li>
+                    </ul>
+                    <p class="sin-servicios" th:if="${#lists.isEmpty(orden.servicios)}">Todavía no agregaste servicios.</p>
 
-<h2>Actividad de la orden</h2>
-<ul>
-    <li th:each="linea : ${actividad}" th:text="${linea}"></li>
-</ul>
+                    <div class="total">
+                        <span>Total</span>
+                        <span class="importe"
+                              th:text="'S/ ' + ${#numbers.formatDecimal(orden.total, 1, 'COMMA', 2, 'POINT')}">S/ 0.00</span>
+                    </div>
+
+                    <div class="sello" th:text="${orden.estado}">Borrador</div>
+                </article>
+            </div>
+
+            <div class="acciones">
+                <form th:if="${orden.estado == 'Borrador'}" th:action="@{/web/ordenes/{id}/confirmar(id=${orden.id})}" method="post">
+                    <button type="submit" class="boton principal" th:disabled="${#lists.isEmpty(orden.servicios)}">Confirmar orden</button>
+                </form>
+                <form th:if="${orden.estado == 'Confirmada' or orden.estado == 'Rechazada'}" th:action="@{/web/ordenes/{id}/pagar(id=${orden.id})}" method="post">
+                    <button type="submit" class="boton principal"
+                            th:text="'Pagar S/ ' + ${#numbers.formatDecimal(orden.total, 1, 'COMMA', 2, 'POINT')}">Pagar</button>
+                </form>
+                <form th:if="${orden.estado == 'Confirmada' or orden.estado == 'Rechazada'}" th:action="@{/web/ordenes/{id}/editar(id=${orden.id})}" method="post">
+                    <button type="submit" class="boton">Volver a editar</button>
+                </form>
+                <form th:if="${orden.estado == 'Borrador' or orden.estado == 'Confirmada' or orden.estado == 'Rechazada'}" th:action="@{/web/ordenes/{id}/anular(id=${orden.id})}" method="post">
+                    <button type="submit" class="boton peligro">Anular orden</button>
+                </form>
+            </div>
+        </aside>
+    </div>
+</main>
 </body>
 </html>
